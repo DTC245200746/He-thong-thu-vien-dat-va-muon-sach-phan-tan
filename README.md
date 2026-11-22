@@ -8,8 +8,6 @@ Khung solution cho đề tài môn Phát triển ứng dụng phân tán, sử d
 - `src/Library.Worker` — worker xử lý yêu cầu đặt mượn nền.
 - `src/Library.Contracts` — hợp đồng DTO/message dùng chung.
 - `docs/` — kiến trúc và hợp đồng API.
-- `HUONG-DAN-TUAN-1.md` — phân tích yêu cầu và thiết kế ban đầu.
-- `KE-HOACH-CODE-5-TUAN.md` — kế hoạch triển khai theo tuần.
 
 ## Yêu cầu
 
