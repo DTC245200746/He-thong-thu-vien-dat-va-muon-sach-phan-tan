@@ -1,6 +1,6 @@
 # Hợp đồng API dự kiến
 
-Các endpoint nghiệp vụ sẽ được triển khai từ tuần 2–4. Tuần 1 chỉ dựng health endpoint và chốt hình dạng API.
+Tra cứu sách và health check được triển khai ở tuần 2. Các endpoint đặt mượn sẽ được triển khai ở tuần 3–4.
 
 | Method | Path | Mục đích | Kết quả chính |
 |---|---|---|---|
