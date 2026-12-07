@@ -1,7 +1,7 @@
-using Library.Api.Infrastructure.Entities;
+using Library.Infrastructure.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace Library.Api.Infrastructure.Data;
+namespace Library.Infrastructure.Data;
 
 public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options) : DbContext(options)
 {

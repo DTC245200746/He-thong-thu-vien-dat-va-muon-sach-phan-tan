@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174b3b">
+  <title>Thư viện Mộc — Tra cứu & đặt mượn</title>
+  <style>
+    :root{color-scheme:light;--ink:#18332b;--muted:#71817a;--line:#e5ebe6;--green:#1d604b;--green2:#e8f2eb;--paper:#f7f8f4;--white:#fff;--amber:#fff2d8;--red:#fae7e4;--shadow:0 12px 34px #173e2b12}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:14px}button,input{font:inherit}button{cursor:pointer}
+    .topbar{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1320px)/2));gap:24px;position:sticky;top:0;z-index:2}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:-.4px;font-size:17px}.brandmark{width:40px;height:40px;background:var(--green);color:#fff;border-radius:13px;display:grid;place-items:center;font-family:Georgia,serif;font-size:22px}.toplinks{display:flex;gap:24px;color:#607169}.toplinks a{color:inherit;text-decoration:none}.toplinks a:hover{color:var(--green)}.profile{display:flex;align-items:center;gap:10px;font-weight:650}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--green2);color:var(--green);font-weight:750}
+    .layout{max-width:1320px;margin:auto;padding:28px 24px 56px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:30px}.sidebar{padding-top:16px}.side-label{font-size:10px;letter-spacing:1.3px;color:#9aa69f;font-weight:750;margin:0 12px 11px}.nav{display:grid;gap:5px}.nav a{display:flex;align-items:center;gap:12px;text-decoration:none;color:#687a71;padding:12px;border-radius:10px}.nav a.active,.nav a:hover{background:var(--green2);color:var(--green);font-weight:700}.nav-icon{width:20px;text-align:center;font-size:16px}.side-note{margin-top:28px;padding:16px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--muted);font-size:12px;line-height:1.55}.side-note strong{display:block;color:var(--ink);margin-bottom:6px}
+    main{min-width:0}.eyebrow{font-size:11px;color:#87958e;letter-spacing:.4px}.heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:9px 0 23px}.heading h1{font-family:Georgia,"Times New Roman",serif;font-size:34px;letter-spacing:-.7px;margin:0}.heading p{margin:7px 0 0;color:var(--muted)}.connection{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:#41a56f;box-shadow:0 0 0 3px #e5f4ea}
+    .hero{position:relative;overflow:hidden;background:#174b3b;color:#fff;border-radius:17px;padding:27px 30px;margin-bottom:23px;box-shadow:var(--shadow)}.hero:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff20;border-radius:50%;right:45px;top:-150px;box-shadow:0 0 0 34px #ffffff0b,0 0 0 70px #ffffff08}.hero small{color:#c2d8ca;letter-spacing:1.2px;text-transform:uppercase;font-size:10px;font-weight:750}.hero h2{font-family:Georgia,serif;font-weight:500;font-size:27px;margin:9px 0}.hero p{max-width:520px;color:#d1e0d7;margin:0;line-height:1.6}.hero-stats{position:absolute;right:35px;bottom:25px;display:flex;gap:26px;z-index:1}.hero-stats b{display:block;font-size:20px}.hero-stats span{color:#c2d8ca;font-size:10px}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:27px 0 13px}.section-head h2{font-family:Georgia,serif;font-size:22px;font-weight:500;margin:0}.section-head p{color:var(--muted);font-size:12px;margin:5px 0 0}.book-tools{display:flex;gap:9px;margin-bottom:14px}.search{flex:1;position:relative}.search span{position:absolute;left:13px;top:11px;color:#829188}.search input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 14px 0 38px;background:#fff;outline:0}.search input:focus{border-color:#83ad94;box-shadow:0 0 0 3px #e6f1e9}.select{height:42px;border:1px solid var(--line);border-radius:10px;padding:0 13px;background:#fff;color:#51645a}
+    .book-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.book{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px;display:flex;flex-direction:column;min-height:222px;box-shadow:0 2px 8px #173e2b04}.book:hover{box-shadow:var(--shadow);transform:translateY(-1px);transition:.15s}.book-top{display:flex;justify-content:space-between;align-items:start;gap:10px}.cover{width:56px;height:74px;border-radius:4px 8px 8px 4px;color:#fff;display:grid;place-items:center;text-align:center;font:700 10px/1.3 Georgia,serif;letter-spacing:.5px;padding:6px;box-shadow:inset 5px 0 #0002,2px 3px 6px #0002}.cover[data-tone="0"]{background:#b8794d}.cover[data-tone="1"]{background:#3a6670}.cover[data-tone="2"]{background:#818454}.cover[data-tone="3"]{background:#63577b}.cover[data-tone="4"]{background:#a85650}.stock{padding:5px 8px;border-radius:99px;background:var(--green2);color:var(--green);font-size:10px;white-space:nowrap}.stock.none{background:var(--red);color:#9a3931}.book h3{font-size:15px;line-height:1.35;margin:14px 0 4px}.author{font-size:12px;color:var(--muted);line-height:1.4}.isbn{color:#9aa69f;font-size:10px;margin-top:6px}.book-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:14px}.book-actions{display:flex;gap:6px}.available{font-size:11px;color:var(--muted)}.reserve{border:0;background:var(--green);color:#fff;border-radius:8px;padding:8px 11px;font-weight:700;font-size:11px}.reserve:hover{background:#134c39}.reserve.secondary{background:#eff4f0;color:var(--green)}.reserve:disabled{background:#d8dfda;color:#849089;cursor:not-allowed}
+    .lower{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(220px,.75fr);gap:14px;margin-top:25px}.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px}.panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.panel-title h2{font:500 19px Georgia,serif;margin:0}.count{color:var(--muted);font-size:11px}.reservation{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:12px 0;border-top:1px solid #edf0ed}.reservation strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.reservation small{font-size:10px;color:var(--muted)}.res-actions{display:flex;align-items:center;gap:7px}.status{align-self:center;padding:5px 8px;border-radius:99px;background:var(--amber);color:#93640d;font-size:10px;white-space:nowrap}.status.reserved{background:var(--green2);color:var(--green)}.status.rejected{background:var(--red);color:#9a3931}.detail-link{border:0;background:transparent;color:var(--green);font-size:10px;font-weight:700;padding:4px}.reservation-reason{grid-column:1/-1;color:#8a9690;font-size:10px}.empty{color:#8b9891;text-align:center;padding:22px 10px;font-size:12px}.loading{padding:22px;text-align:center;color:var(--muted)}.note{font-size:12px;line-height:1.65;color:var(--muted)}.note strong{color:var(--ink)}.queue-badge{display:inline-block;background:#f3f5f2;border-radius:7px;padding:5px 8px;color:#66756c;font-size:10px;margin-top:8px}.toast{position:fixed;right:22px;bottom:22px;max-width:min(440px,calc(100vw - 32px));background:#183b30;color:#fff;padding:13px 17px;border-radius:11px;box-shadow:var(--shadow);z-index:5;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:translateY(0)}.toast.error{background:#8f332d}.dialog{width:min(520px,calc(100vw - 32px));border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink);box-shadow:var(--shadow)}.dialog::backdrop{background:#11241db3;backdrop-filter:blur(2px)}.dialog-head{display:flex;align-items:start;justify-content:space-between;gap:12px}.dialog-head h2{font:500 24px Georgia,serif;margin:0 0 8px}.dialog-close{border:0;background:#f0f3ef;border-radius:50%;width:32px;height:32px;color:var(--ink);font-size:18px}.dialog-meta{color:var(--muted);font-size:12px;line-height:1.7}.detail-row{display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--line);padding:11px 0;font-size:12px}.detail-row span{color:var(--muted)}.detail-row strong{text-align:right}
+    @media(max-width:950px){.layout{grid-template-columns:1fr}.sidebar{display:none}.book-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-stats{position:static;margin-top:18px}.hero:after{right:-90px}}
+    @media(max-width:600px){.topbar{height:62px;padding:0 16px}.toplinks{display:none}.layout{padding:21px 15px 40px}.heading{align-items:start;flex-direction:column}.heading h1{font-size:29px}.hero{padding:22px}.hero h2{font-size:23px}.hero-stats{gap:20px}.book-grid{grid-template-columns:1fr}.book{min-height:195px}.book-tools{flex-direction:column}.select{width:100%}.lower{grid-template-columns:1fr}.connection{white-space:normal}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brandmark">M</div><span>Thư viện Mộc</span></div>
+    <nav class="toplinks" aria-label="Điều hướng"><a href="#books">Khám phá sách</a><a href="#reservations">Yêu cầu của tôi</a></nav>
+    <div class="profile"><div class="avatar">Đ</div><span>Độc giả demo</span></div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <p class="side-label">THƯ VIỆN CỦA BẠN</p>
+      <nav class="nav"><a class="active" href="#books"><span class="nav-icon">⌕</span>Tra cứu sách</a><a href="#reservations"><span class="nav-icon">▤</span>Yêu cầu đặt mượn</a></nav>
+      <div class="side-note"><strong>Đặt mượn linh hoạt</strong>Yêu cầu sẽ được xử lý tự động. Trạng thái cập nhật ngay khi thư viện xác nhận còn sách.</div>
+    </aside>
+    <main>
+      <div class="eyebrow">TRANG CHỦ&nbsp; / &nbsp;DANH MỤC SÁCH</div>
+      <div class="heading"><div><h1>Một cuốn sách hay<br>mở ra một hành trình.</h1><p>Tìm cuốn sách tiếp theo bạn muốn khám phá.</p></div><div class="connection"><span class="dot" id="healthDot"></span><span id="healthText">Đang kết nối hệ thống</span></div></div>
+      <section class="hero"><small>GÓC ĐỌC HÔM NAY</small><h2>Tri thức bắt đầu từ một trang sách.</h2><p>Khám phá bộ sưu tập sách công nghệ, thiết kế phần mềm và tư duy phát triển.</p><div class="hero-stats"><div><b id="bookTotal">—</b><span>ĐẦU SÁCH</span></div><div><b id="copyTotal">—</b><span>BẢN CÓ SẴN</span></div><div><b id="requestTotal">—</b><span>YÊU CẦU CỦA BẠN</span></div></div></section>
+      <section id="books"><div class="section-head"><div><h2>Khám phá bộ sưu tập</h2><p>Chọn sách để gửi yêu cầu đặt mượn.</p></div><span class="count" id="resultCount"></span></div>
+        <div class="book-tools"><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Tìm theo tên sách, tác giả hoặc ISBN..." aria-label="Tìm sách"></label><select class="select" id="availabilityFilter" aria-label="Lọc tình trạng"><option value="all">Tất cả sách</option><option value="available">Còn sách</option><option value="none">Hết sách</option></select></div>
+        <div class="book-grid" id="bookGrid"><div class="loading">Đang tải danh mục sách…</div></div>
+      </section>
+      <div class="lower">
+        <section class="panel" id="reservations"><div class="panel-title"><h2>Yêu cầu đặt mượn</h2><span class="count" id="reservationCount">Đang tải…</span></div><div id="reservationList"><div class="loading">Đang tải yêu cầu…</div></div></section>
+        <aside class="panel"><div class="panel-title"><h2>Cách hoạt động</h2></div><p class="note"><strong>01 · Gửi yêu cầu</strong><br>Chọn sách còn bản và gửi yêu cầu đặt mượn.</p><p class="note"><strong>02 · Chờ xác nhận</strong><br>Yêu cầu bắt đầu ở trạng thái <b>Pending</b> và được đưa vào hàng đợi.</p><p class="note"><strong>03 · Nhận kết quả</strong><br>Worker kiểm tra tồn kho và cập nhật <b>Reserved</b> hoặc <b>Rejected</b>.</p><span class="queue-badge">Xử lý bất đồng bộ · RabbitMQ</span></aside>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="dialog" id="detailDialog" aria-labelledby="detailTitle"><div class="dialog-head"><div id="detailContent"></div><button class="dialog-close" id="closeDetails" type="button" aria-label="Đóng">×</button></div></dialog>
+  <script>
+    const DEMO_USER_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1';
+    const bookGrid = document.querySelector('#bookGrid');
+    const reservationList = document.querySelector('#reservationList');
+    const detailDialog = document.querySelector('#detailDialog');
+    const detailContent = document.querySelector('#detailContent');
+    const searchInput = document.querySelector('#searchInput');
+    const availabilityFilter = document.querySelector('#availabilityFilter');
+    let books = [];
+    let reservations = [];
+    let toastTimer;
+
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const statusText = status => ({Pending:'Đang xử lý',Reserved:'Đã giữ sách',Rejected:'Từ chối',Borrowed:'Đang mượn',Returned:'Đã trả'})[status] ?? status;
+    const formatDate = value => new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
+
+    function notify(message, error = false) {
+      const toast = document.querySelector('#toast');
+      toast.textContent = message;
+      toast.classList.toggle('error', error);
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3600);
+    }
+
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      if (!response.ok) {
+        let detail = `Lỗi ${response.status}`;
+        try { const body = await response.json(); detail = body.detail || body.message || detail; } catch {}
+        throw new Error(detail);
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    function renderBooks() {
+      const query = searchInput.value.trim().toLocaleLowerCase('vi');
+      const filter = availabilityFilter.value;
+      const filtered = books.filter(book => {
+        const matches = `${book.title} ${book.author} ${book.isbn}`.toLocaleLowerCase('vi').includes(query);
+        return matches && (filter === 'all' || (filter === 'available' ? book.availableCopies > 0 : book.availableCopies === 0));
+      });
+      document.querySelector('#resultCount').textContent = `${filtered.length} đầu sách`;
+      document.querySelector('#bookTotal').textContent = books.length;
+      document.querySelector('#copyTotal').textContent = books.reduce((total, book) => total + book.availableCopies, 0);
+      if (!filtered.length) {
+        bookGrid.innerHTML = '<div class="empty" style="grid-column:1/-1">Không tìm thấy sách phù hợp.</div>';
+        return;
+      }
+      bookGrid.innerHTML = filtered.map((book,index) => `
+        <article class="book">
+          <div class="book-top"><div class="cover" data-tone="${index % 5}">${escapeHtml(book.title.split(/\s+/).slice(0,3).join(' '))}</div><span class="stock ${book.availableCopies === 0 ? 'none' : ''}">${book.availableCopies > 0 ? 'Còn sách' : 'Hết sách'}</span></div>
+          <h3>${escapeHtml(book.title)}</h3><div class="author">${escapeHtml(book.author)}</div><div class="isbn">ISBN ${escapeHtml(book.isbn)}</div>
+          <div class="book-foot"><span class="available">${book.availableCopies} bản khả dụng</span><div class="book-actions"><button class="reserve secondary" data-book-detail-id="${book.id}" type="button">Chi tiết</button><button class="reserve" data-book-id="${book.id}" ${book.availableCopies === 0 ? 'disabled' : ''}>Đặt mượn</button></div></div>
+        </article>`).join('');
+    }
+
+    function renderReservations() {
+      document.querySelector('#requestTotal').textContent = reservations.length;
+      document.querySelector('#reservationCount').textContent = reservations.length ? `${reservations.length} yêu cầu` : 'Chưa có yêu cầu';
+      if (!reservations.length) {
+        reservationList.innerHTML = '<div class="empty">Bạn chưa gửi yêu cầu đặt mượn nào.</div>';
+        return;
+      }
+      reservationList.innerHTML = reservations.map(item => {
+        const className = item.status === 'Reserved' ? 'reserved' : item.status === 'Rejected' ? 'rejected' : '';
+        return `<article class="reservation"><strong>${escapeHtml(item.bookTitle)}</strong><div class="res-actions"><span class="status ${className}">${escapeHtml(statusText(item.status))}</span><button class="detail-link" data-reservation-detail-id="${item.reservationId}" type="button">Tra cứu</button></div><small>${escapeHtml(formatDate(item.createdAtUtc))}</small>${item.decisionReason ? `<div class="reservation-reason">${escapeHtml(item.decisionReason)}</div>` : ''}</article>`;
+      }).join('');
+    }
+
+    async function refresh() {
+      try {
+        const [bookData, reservationData] = await Promise.all([
+          api('/books'),
+          api(`/users/${DEMO_USER_ID}/reservations`)
+        ]);
+        books = bookData;
+        reservations = reservationData;
+        document.querySelector('#healthDot').style.background = '#41a56f';
+        document.querySelector('#healthText').textContent = 'Hệ thống đang hoạt động';
+        renderBooks();
+        renderReservations();
+      } catch (error) {
+        document.querySelector('#healthDot').style.background = '#cf5a4c';
+        document.querySelector('#healthText').textContent = 'Không kết nối được API';
+        bookGrid.innerHTML = `<div class="empty" style="grid-column:1/-1">${escapeHtml(error.message)}. Hãy kiểm tra API và tải lại trang.</div>`;
+        reservationList.innerHTML = '<div class="empty">Chưa thể tải yêu cầu.</div>';
+      }
+    }
+
+    bookGrid.addEventListener('click', async event => {
+      const detailButton = event.target.closest('[data-book-detail-id]');
+      if (detailButton) {
+        detailButton.disabled = true;
+        try {
+          const book = await api(`/books/${detailButton.dataset.bookDetailId}`);
+          detailContent.innerHTML = `<h2 id="detailTitle">${escapeHtml(book.title)}</h2><div class="dialog-meta">${escapeHtml(book.author)}</div><div class="detail-row"><span>ISBN</span><strong>${escapeHtml(book.isbn)}</strong></div><div class="detail-row"><span>Số bản khả dụng</span><strong>${book.availableCopies}</strong></div>`;
+          detailDialog.showModal();
+        } catch (error) { notify(error.message, true); }
+        finally { detailButton.disabled = false; }
+        return;
+      }
+      const button = event.target.closest('[data-book-id]');
+      if (!button || button.disabled) return;
+      button.disabled = true;
+      button.textContent = 'Đang gửi…';
+      try {
+        const created = await api('/reservations', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({userId:DEMO_USER_ID,bookId:button.dataset.bookId})
+        });
+        notify(`Đã gửi yêu cầu. Trạng thái ban đầu: ${statusText(created.status)}.`);
+        await refresh();
+        document.querySelector('#reservations').scrollIntoView({behavior:'smooth',block:'center'});
+      } catch (error) {
+        notify(error.message, true);
+        button.disabled = false;
+        button.textContent = 'Đặt mượn  →';
+      }
+    });
+
+    reservationList.addEventListener('click', async event => {
+      const button = event.target.closest('[data-reservation-detail-id]');
+      if (!button) return;
+      button.disabled = true;
+      try {
+        const reservation = await api(`/reservations/${button.dataset.reservationDetailId}`);
+        const className = reservation.status === 'Reserved' ? 'reserved' : reservation.status === 'Rejected' ? 'rejected' : '';
+        detailContent.innerHTML = `<h2 id="detailTitle">Trạng thái yêu cầu</h2><div class="detail-row"><span>Mã yêu cầu</span><strong>${escapeHtml(reservation.reservationId)}</strong></div><div class="detail-row"><span>Trạng thái</span><strong class="status ${className}">${escapeHtml(statusText(reservation.status))}</strong></div><div class="detail-row"><span>Ngày gửi</span><strong>${escapeHtml(formatDate(reservation.createdAtUtc))}</strong></div>${reservation.decisionReason ? `<div class="detail-row"><span>Ghi chú</span><strong>${escapeHtml(reservation.decisionReason)}</strong></div>` : ''}`;
+        detailDialog.showModal();
+      } catch (error) { notify(error.message, true); }
+      finally { button.disabled = false; }
+    });
+
+    document.querySelector('#closeDetails').addEventListener('click', () => detailDialog.close());
+    detailDialog.addEventListener('click', event => { if (event.target === detailDialog) detailDialog.close(); });
+
+    searchInput.addEventListener('input', renderBooks);
+    availabilityFilter.addEventListener('change', renderBooks);
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>

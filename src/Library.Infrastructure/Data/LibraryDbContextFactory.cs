@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace Library.Api.Infrastructure.Data;
+namespace Library.Infrastructure.Data;
 
 public sealed class LibraryDbContextFactory : IDesignTimeDbContextFactory<LibraryDbContext>
 {

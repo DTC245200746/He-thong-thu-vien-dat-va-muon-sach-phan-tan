@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Library.Api.Infrastructure.Migrations
+namespace Library.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class InitialLibrarySchema : Migration

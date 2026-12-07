@@ -1,71 +1,110 @@
 # Hệ thống thư viện và đặt mượn sách phân tán
 
-Khung solution cho đề tài môn Phát triển ứng dụng phân tán, sử dụng C# và .NET 10.
+Hệ thống tra cứu sách và xử lý yêu cầu đặt mượn bất đồng bộ bằng RabbitMQ.
 
 ## Cấu trúc
 
-- `src/Library.Api` — ASP.NET Core Minimal API.
+- `src/Library.Api` — ASP.NET Core Minimal API và giao diện web client trong `wwwroot/`.
 - `src/Library.Worker` — worker xử lý yêu cầu đặt mượn nền.
 - `src/Library.Contracts` — hợp đồng DTO/message dùng chung.
+- `src/Library.Infrastructure` — PostgreSQL, EF Core, migration và tích hợp RabbitMQ dùng chung.
 - `docs/` — kiến trúc và hợp đồng API.
 
 ## Yêu cầu
 
 - .NET SDK 10.0.
-- Docker Desktop đang chạy, hoặc PostgreSQL 17 có thể kết nối tại `localhost:5432`.
+- Docker Desktop đang chạy.
 
-## Build và chạy
+## Chạy toàn bộ hệ thống bằng Docker
 
-Chạy các lệnh sau từ thư mục gốc repository trong PowerShell hoặc Developer PowerShell:
+Chạy từ thư mục gốc repository:
 
 ```powershell
-# Khởi động Docker Desktop trước, sau đó khởi động PostgreSQL
-docker compose up -d db
+docker compose up --build -d
+docker compose ps
+```
 
-# Khôi phục package NuGet
+Compose khởi động PostgreSQL, RabbitMQ, API và Worker. API tự chạy migration và thêm dữ liệu sách/người dùng mẫu khi khởi động. Mở `http://localhost:5156/` để dùng giao diện thư viện, `http://localhost:5156/health` để kiểm tra API hoặc `http://localhost:5156/books` để xem dữ liệu JSON. RabbitMQ Management ở `http://localhost:15672`, tài khoản phát triển mặc định `library` / `library_dev`.
+
+Dừng các container nhưng giữ dữ liệu:
+
+```powershell
+docker compose down
+```
+
+## Chạy API và Worker bằng .NET/Visual Studio
+
+Đầu tiên khởi động PostgreSQL và RabbitMQ:
+
+```powershell
+docker compose up -d db rabbitmq
+```
+
+Sau đó, từ thư mục gốc repository:
+
+```powershell
 dotnet restore LibrarySystem.sln
-
-# Biên dịch toàn bộ solution
 dotnet build LibrarySystem.sln -m:1
+```
 
-# Chạy API
+Chạy API trong một terminal:
+
+```powershell
 dotnet run --project src/Library.Api
 ```
 
-Khi API khởi động, nó tự áp dụng migration và thêm dữ liệu mẫu vào PostgreSQL. Terminal in ra địa chỉ HTTP/HTTPS. Mở địa chỉ đó kèm `/health` hoặc `/books`, ví dụ `https://localhost:7107/books` hoặc `http://localhost:5156/books`. Đây là API nên `/books` trả dữ liệu JSON. Nhấn `Ctrl+C` trong terminal để dừng API.
-
-## Chạy bằng Visual Studio
-
-1. Mở `LibrarySystem.sln`.
-2. Chọn `Library.Api` làm startup project nếu chưa được chọn.
-3. Nhấn `F5` để chạy có debugger hoặc `Ctrl+F5` để chạy không debugger.
-4. Trình duyệt mở endpoint `/health`; mở thêm `/books` để xem danh sách sách mẫu.
-
-## Chạy Worker (khung tuần 1, cập nhật sau)
-
-Mở terminal thứ hai tại thư mục gốc repository và chạy:
+Chạy Worker trong terminal thứ hai:
 
 ```powershell
 dotnet run --project src/Library.Worker
 ```
 
-Worker hiện chỉ khởi động và ghi log trạng thái sẵn sàng. Nhận message RabbitMQ sẽ được triển khai ở tuần 3. Dừng Worker bằng `Ctrl+C`.
+Trong Visual Studio, mở `LibrarySystem.sln`, chọn `Library.Api` làm startup project rồi nhấn `F5` hoặc `Ctrl+F5`. Trình duyệt sẽ mở giao diện thư viện ở `/index.html` (đường dẫn `/` cũng mở giao diện); `/health` vẫn là endpoint JSON kiểm tra trạng thái. Chạy `Library.Worker` từ terminal riêng bằng lệnh trên. Dừng mỗi tiến trình bằng `Ctrl+C`.
 
-## Endpoint hiện có
+Profile `http` của Visual Studio/.NET dùng `http://localhost:5157`; profile `https` dùng `https://localhost:7257` và `http://localhost:5157`. Cổng `5156` được giữ cho API chạy trong Docker Compose để có thể bật cả hai cách chạy cùng lúc.
 
-- `GET /` — thông tin API và đường dẫn health check.
-- `GET /health` — trạng thái `Healthy`, tên service và thời điểm UTC.
-- `GET /books` — danh sách sách mẫu, gồm số bản khả dụng.
-- `GET /books/{id}` — chi tiết sách theo UUID; trả `404` nếu không tồn tại.
+## Luồng đặt mượn
 
-Các endpoint đặt mượn và tích hợp RabbitMQ sẽ được bổ sung ở các tuần tiếp theo.
+Gửi yêu cầu bằng PowerShell (người dùng mẫu và sách mẫu được tạo khi API khởi động):
 
-## Kiểm tra nhanh
+```powershell
+$body = @{
+    userId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1"
+    bookId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"
+} | ConvertTo-Json
 
-Khi API đang chạy, mở URL được in trong console kèm `/health` (profile HTTP mặc định là `http://localhost:5156/health`). Phản hồi JSON dự kiến gồm `status: Healthy`, `service: Library.Api` và thời điểm UTC.
+# Docker Compose: http://localhost:5156
+# Visual Studio/.NET: đổi thành http://localhost:5157
+$baseUrl = "http://localhost:5156"
 
-## Cấu hình database
+$reservation = Invoke-RestMethod `
+    -Uri "$baseUrl/reservations" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $body
 
-Connection string mặc định trong `appsettings.json` dành riêng cho PostgreSQL phát triển cục bộ. Có thể ghi đè bằng biến môi trường `ConnectionStrings__LibraryDb`. Không dùng mật khẩu mẫu này ngoài máy cá nhân hoặc môi trường triển khai.
+$reservation
+```
 
-Dừng PostgreSQL container bằng `docker compose down`. Dữ liệu được lưu trong Docker volume `library-postgres-data` và giữ lại khi container dừng.
+API trả `202 Accepted` cùng ID và trạng thái ban đầu `Pending`. Worker đọc message, kiểm tra tồn kho và đổi trạng thái thành `Reserved` hoặc `Rejected`. Tra cứu yêu cầu theo ID hoặc xem các yêu cầu của người dùng:
+
+```powershell
+Invoke-RestMethod "$baseUrl/reservations/$($reservation.reservationId)"
+Invoke-RestMethod "$baseUrl/users/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1/reservations"
+```
+
+## Endpoint
+
+- `GET /` — thông tin API.
+- `GET /health` — health check.
+- `GET /books` — danh sách sách và số bản khả dụng.
+- `GET /books/{id}` — chi tiết sách.
+- `POST /reservations` — tạo yêu cầu `Pending` và gửi message vào RabbitMQ.
+- `GET /reservations/{id}` — tra cứu trạng thái xử lý.
+- `GET /users/{userId}/reservations` — danh sách yêu cầu của người dùng.
+
+Giao diện web tại `/` dùng các API trên để tìm/lọc sách theo tiêu đề, tác giả hoặc ISBN; xem chi tiết sách và số bản còn; gửi yêu cầu đặt mượn; xem danh sách yêu cầu và tra cứu trạng thái từng yêu cầu. Trạng thái được tự làm mới định kỳ để hiển thị kết quả Worker xử lý.
+
+## Cấu hình
+
+Connection string `LibraryDb` và nhóm `RabbitMq` có thể ghi đè bằng biến môi trường ASP.NET Core, ví dụ `ConnectionStrings__LibraryDb`, `RabbitMq__HostName` và `RabbitMq__Password`. Các giá trị mặc định chỉ dành cho phát triển cục bộ; không dùng mật khẩu mẫu trong môi trường triển khai.

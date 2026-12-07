@@ -1,4 +1,4 @@
-namespace Library.Api.Infrastructure.Entities;
+namespace Library.Infrastructure.Entities;
 
 public sealed class Book
 {
