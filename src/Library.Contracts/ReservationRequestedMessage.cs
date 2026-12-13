@@ -8,4 +8,5 @@ public sealed record ReservationRequestedMessage(
     Guid ReservationId,
     Guid UserId,
     Guid BookId,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    string? CorrelationId = null);

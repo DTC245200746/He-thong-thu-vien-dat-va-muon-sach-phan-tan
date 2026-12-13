@@ -10,9 +10,11 @@ Client --HTTP--> Library.Api --HTTP--> Database
 
 Khi xác nhận giữ sách, worker phải kiểm tra và giảm số bản khả dụng trong cùng thao tác nguyên tử ở database để không xác nhận vượt số bản.
 
+Các thao tác nhân viên chuyển reservation `Reserved → Borrowed → Returned`. Cả hai thao tác khóa reservation trong transaction; thao tác trả cộng tồn kho và cập nhật `Returned` cùng transaction, do đó yêu cầu trả lặp không cộng tồn kho lần nữa. HTTP và message worker dùng correlation ID để nối log theo cùng yêu cầu.
+
 ## Thành phần
 
-- `Library.Api`: health check, tra cứu sách, tạo và tra cứu yêu cầu đặt mượn.
+- `Library.Api`: health check, tra cứu sách, tạo/tra cứu yêu cầu và ghi nhận mượn/trả sách.
 - `Library.Api/wwwroot`: giao diện web tra cứu sách và theo dõi đặt mượn.
 - `Library.Worker`: consumer RabbitMQ xử lý đặt mượn bất đồng bộ.
 - `Library.Contracts`: trạng thái, DTO đặt mượn và hợp đồng message.

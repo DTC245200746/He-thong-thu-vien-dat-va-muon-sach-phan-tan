@@ -102,8 +102,29 @@ Invoke-RestMethod "$baseUrl/users/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1/reservati
 - `POST /reservations` — tạo yêu cầu `Pending` và gửi message vào RabbitMQ.
 - `GET /reservations/{id}` — tra cứu trạng thái xử lý.
 - `GET /users/{userId}/reservations` — danh sách yêu cầu của người dùng.
+- `POST /reservations/{id}/borrow` — nhân viên ghi nhận giao sách; chỉ nhận trạng thái `Reserved`.
+- `POST /reservations/{id}/return` — ghi nhận trả sách; chỉ nhận trạng thái `Borrowed` và cộng lại một bản khả dụng đúng một lần.
 
-Giao diện web tại `/` dùng các API trên để tìm/lọc sách theo tiêu đề, tác giả hoặc ISBN; xem chi tiết sách và số bản còn; gửi yêu cầu đặt mượn; xem danh sách yêu cầu và tra cứu trạng thái từng yêu cầu. Trạng thái được tự làm mới định kỳ để hiển thị kết quả Worker xử lý.
+Luồng nhân viên có thể demo bằng cách chờ reservation ở trạng thái `Reserved`, sau đó gọi:
+
+```powershell
+Invoke-RestMethod -Method Post "$baseUrl/reservations/$($reservation.reservationId)/borrow"
+Invoke-RestMethod -Method Post "$baseUrl/reservations/$($reservation.reservationId)/return"
+```
+
+Chuyển trạng thái không hợp lệ hoặc thao tác trả lặp nhận `409 Conflict`. Lỗi API dùng `ProblemDetails`. Gửi header `X-Correlation-ID` dạng UUID để nối log giữa API và Worker; nếu không gửi, API tự sinh ID và trả lại trong response header.
+
+Giao diện web tại `/` dùng các API tra cứu và đặt mượn để tìm/lọc sách theo tiêu đề, tác giả hoặc ISBN; xem chi tiết sách và số bản còn; gửi yêu cầu đặt mượn; xem danh sách yêu cầu và tra cứu trạng thái từng yêu cầu. Trạng thái được tự làm mới định kỳ để hiển thị kết quả Worker xử lý.
+
+## Kiểm thử tuần 4
+
+Sau khi API, PostgreSQL và RabbitMQ đang chạy, có thể kiểm tra hai API tra cứu cùng trường hợp không tìm thấy bằng PowerShell:
+
+```powershell
+pwsh.exe -NoProfile -File .\scripts\verify-reservation-queries.ps1 -BaseUrl "http://localhost:5156"
+```
+
+Lệnh dùng PowerShell 7 (`pwsh`). Lệnh trên chạy với API trong Docker Compose. Nếu chạy API bằng Visual Studio, đổi `BaseUrl` thành `https://localhost:7257` (profile `https`) hoặc `http://localhost:5157` (profile `http`). Script tạo một yêu cầu mẫu, chờ Worker giữ sách, kiểm tra hai API tra cứu, chạy `Reserved → Borrowed → Returned`, xác nhận tồn kho chỉ tăng một lần, thử chuyển trạng thái sai/trả lặp và kiểm tra `404` cho reservation và user không tồn tại. Chạy khi PostgreSQL, RabbitMQ, API và Worker đang hoạt động; script tạo một bản ghi reservation kiểm thử trong database.
 
 ## Cấu hình
 

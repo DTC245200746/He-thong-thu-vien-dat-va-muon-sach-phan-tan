@@ -39,9 +39,10 @@ public sealed class ReservationMessagePublisher(
             cancellationToken: cancellationToken);
 
         logger.LogInformation(
-            "Published reservation {ReservationId} as message {MessageId} to {QueueName}",
+            "Published reservation {ReservationId} as message {MessageId} with correlation {CorrelationId} to {QueueName}",
             message.ReservationId,
             message.MessageId,
+            message.CorrelationId,
             options.Value.QueueName);
     }
 

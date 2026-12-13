@@ -16,6 +16,29 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 var app = builder.Build();
 
+// Add a traceable correlation ID to every HTTP request and response.
+app.Use(async (context, next) =>
+{
+    var requestedCorrelationId = context.Request.Headers["X-Correlation-ID"].ToString();
+    var correlationId = Guid.TryParse(requestedCorrelationId, out var parsedCorrelationId)
+        ? parsedCorrelationId.ToString("N")
+        : Guid.NewGuid().ToString("N");
+
+    context.TraceIdentifier = correlationId;
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers["X-Correlation-ID"] = correlationId;
+        return Task.CompletedTask;
+    });
+
+    var logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
+        .CreateLogger("Library.Api.Request");
+    using (logger.BeginScope(new Dictionary<string, object> { ["CorrelationId"] = correlationId }))
+    {
+        await next();
+    }
+});
+
 // Serve the browser client from wwwroot while keeping the JSON API on the same origin.
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -69,7 +92,9 @@ app.MapGet("/books/{id:guid}", async (Guid id, LibraryDbContext db, Cancellation
             book.AvailableCopies))
         .SingleOrDefaultAsync(cancellationToken);
 
-    return book is null ? Results.NotFound() : Results.Ok(book);
+    return book is null
+        ? Results.Problem(title: "Không tìm thấy sách.", statusCode: StatusCodes.Status404NotFound)
+        : Results.Ok(book);
 });
 
 app.MapPost("/reservations", async (
@@ -77,21 +102,29 @@ app.MapPost("/reservations", async (
     LibraryDbContext db,
     ReservationMessagePublisher publisher,
     ILogger<Program> logger,
+    HttpContext httpContext,
     CancellationToken cancellationToken) =>
 {
     if (request.UserId == Guid.Empty || request.BookId == Guid.Empty)
     {
-        return Results.BadRequest(new { message = "userId và bookId phải là UUID hợp lệ." });
+        return Results.Problem(
+            title: "Dữ liệu đặt mượn không hợp lệ.",
+            detail: "userId và bookId phải là UUID khác giá trị rỗng.",
+            statusCode: StatusCodes.Status400BadRequest);
     }
 
     if (!await db.Users.AnyAsync(user => user.Id == request.UserId, cancellationToken))
     {
-        return Results.NotFound(new { message = "Không tìm thấy người dùng." });
+        return Results.Problem(
+            title: "Không tìm thấy người dùng.",
+            statusCode: StatusCodes.Status404NotFound);
     }
 
     if (!await db.Books.AnyAsync(book => book.Id == request.BookId, cancellationToken))
     {
-        return Results.NotFound(new { message = "Không tìm thấy sách." });
+        return Results.Problem(
+            title: "Không tìm thấy sách.",
+            statusCode: StatusCodes.Status404NotFound);
     }
 
     var now = DateTimeOffset.UtcNow;
@@ -113,7 +146,8 @@ app.MapPost("/reservations", async (
         reservation.Id,
         reservation.UserId,
         reservation.BookId,
-        now);
+        now,
+        httpContext.TraceIdentifier);
 
     try
     {
@@ -126,7 +160,11 @@ app.MapPost("/reservations", async (
         reservation.UpdatedAtUtc = DateTimeOffset.UtcNow;
         reservation.DecisionReason = "Không thể gửi yêu cầu vào hàng đợi xử lý. Vui lòng thử lại.";
         await db.SaveChangesAsync(cancellationToken);
-        logger.LogError(exception, "Could not publish reservation {ReservationId}", reservation.Id);
+        logger.LogError(
+            exception,
+            "Could not publish reservation {ReservationId} with correlation {CorrelationId}",
+            reservation.Id,
+            httpContext.TraceIdentifier);
 
         return Results.Problem(
             title: "Dịch vụ đặt mượn hiện không khả dụng.",
@@ -138,6 +176,7 @@ app.MapPost("/reservations", async (
         reservation.Id,
         ReservationStatus.Pending,
         reservation.CreatedAtUtc,
+        reservation.UpdatedAtUtc,
         reservation.DecisionReason);
 
     return Results.Accepted($"/reservations/{reservation.Id}", response);
@@ -151,13 +190,16 @@ app.MapGet("/reservations/{id:guid}", async (Guid id, LibraryDbContext db, Cance
 
     if (reservation is null)
     {
-        return Results.NotFound();
+        return Results.Problem(
+            title: "Không tìm thấy yêu cầu đặt mượn.",
+            statusCode: StatusCodes.Status404NotFound);
     }
 
     return Results.Ok(new ReservationStatusResponse(
         reservation.Id,
         Enum.Parse<ReservationStatus>(reservation.Status),
         reservation.CreatedAtUtc,
+        reservation.UpdatedAtUtc,
         reservation.DecisionReason));
 });
 
@@ -166,9 +208,19 @@ app.MapGet("/users/{userId:guid}/reservations", async (
     LibraryDbContext db,
     CancellationToken cancellationToken) =>
 {
+    if (userId == Guid.Empty)
+    {
+        return Results.Problem(
+            title: "Mã người dùng không hợp lệ.",
+            detail: "userId phải là UUID khác giá trị rỗng.",
+            statusCode: StatusCodes.Status400BadRequest);
+    }
+
     if (!await db.Users.AnyAsync(user => user.Id == userId, cancellationToken))
     {
-        return Results.NotFound(new { message = "Không tìm thấy người dùng." });
+        return Results.Problem(
+            title: "Không tìm thấy người dùng.",
+            statusCode: StatusCodes.Status404NotFound);
     }
 
     var reservations = await db.Reservations
@@ -197,6 +249,133 @@ app.MapGet("/users/{userId:guid}/reservations", async (
         reservation.DecisionReason));
 
     return Results.Ok(response);
+});
+
+app.MapPost("/reservations/{id:guid}/borrow", async (
+    Guid id,
+    LibraryDbContext db,
+    ILogger<Program> logger,
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
+{
+    if (id == Guid.Empty)
+    {
+        return Results.Problem(
+            title: "Mã yêu cầu không hợp lệ.",
+            detail: "id phải là UUID khác giá trị rỗng.",
+            statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+    var reservation = await db.Reservations
+        .FromSqlInterpolated($"SELECT * FROM \"Reservations\" WHERE \"Id\" = {id} FOR UPDATE")
+        .SingleOrDefaultAsync(cancellationToken);
+
+    if (reservation is null)
+    {
+        return Results.Problem(
+            title: "Không tìm thấy yêu cầu đặt mượn.",
+            statusCode: StatusCodes.Status404NotFound);
+    }
+
+    if (reservation.Status != ReservationStatus.Reserved.ToString())
+    {
+        return Results.Problem(
+            title: "Không thể cho mượn yêu cầu này.",
+            detail: $"Chỉ yêu cầu ở trạng thái Reserved mới được chuyển sang Borrowed. Trạng thái hiện tại: {reservation.Status}.",
+            statusCode: StatusCodes.Status409Conflict);
+    }
+
+    var previousStatus = reservation.Status;
+    reservation.Status = ReservationStatus.Borrowed.ToString();
+    reservation.UpdatedAtUtc = DateTimeOffset.UtcNow;
+    await db.SaveChangesAsync(cancellationToken);
+    await transaction.CommitAsync(cancellationToken);
+
+    logger.LogInformation(
+        "Reservation {ReservationId} changed from {PreviousStatus} to {Status} with correlation {CorrelationId}",
+        reservation.Id,
+        previousStatus,
+        reservation.Status,
+        httpContext.TraceIdentifier);
+
+    return Results.Ok(new ReservationStatusResponse(
+        reservation.Id,
+        ReservationStatus.Borrowed,
+        reservation.CreatedAtUtc,
+        reservation.UpdatedAtUtc,
+        reservation.DecisionReason));
+});
+
+app.MapPost("/reservations/{id:guid}/return", async (
+    Guid id,
+    LibraryDbContext db,
+    ILogger<Program> logger,
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
+{
+    if (id == Guid.Empty)
+    {
+        return Results.Problem(
+            title: "Mã yêu cầu không hợp lệ.",
+            detail: "id phải là UUID khác giá trị rỗng.",
+            statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+    var reservation = await db.Reservations
+        .FromSqlInterpolated($"SELECT * FROM \"Reservations\" WHERE \"Id\" = {id} FOR UPDATE")
+        .SingleOrDefaultAsync(cancellationToken);
+
+    if (reservation is null)
+    {
+        return Results.Problem(
+            title: "Không tìm thấy yêu cầu đặt mượn.",
+            statusCode: StatusCodes.Status404NotFound);
+    }
+
+    if (reservation.Status != ReservationStatus.Borrowed.ToString())
+    {
+        return Results.Problem(
+            title: "Không thể trả yêu cầu này.",
+            detail: $"Chỉ yêu cầu ở trạng thái Borrowed mới được chuyển sang Returned. Trạng thái hiện tại: {reservation.Status}.",
+            statusCode: StatusCodes.Status409Conflict);
+    }
+
+    var copiesReturned = await db.Books
+        .Where(book => book.Id == reservation.BookId && book.AvailableCopies < book.TotalCopies)
+        .ExecuteUpdateAsync(
+            setters => setters.SetProperty(book => book.AvailableCopies, book => book.AvailableCopies + 1),
+            cancellationToken);
+
+    if (copiesReturned != 1)
+    {
+        return Results.Problem(
+            title: "Không thể cập nhật tồn kho khi trả sách.",
+            detail: "Không tìm thấy sách hoặc số bản khả dụng đã bằng tổng số bản.",
+            statusCode: StatusCodes.Status409Conflict);
+    }
+
+    var previousStatus = reservation.Status;
+    reservation.Status = ReservationStatus.Returned.ToString();
+    reservation.UpdatedAtUtc = DateTimeOffset.UtcNow;
+    await db.SaveChangesAsync(cancellationToken);
+    await transaction.CommitAsync(cancellationToken);
+
+    logger.LogInformation(
+        "Reservation {ReservationId} changed from {PreviousStatus} to {Status}; one copy returned for book {BookId} with correlation {CorrelationId}",
+        reservation.Id,
+        previousStatus,
+        reservation.Status,
+        reservation.BookId,
+        httpContext.TraceIdentifier);
+
+    return Results.Ok(new ReservationStatusResponse(
+        reservation.Id,
+        ReservationStatus.Returned,
+        reservation.CreatedAtUtc,
+        reservation.UpdatedAtUtc,
+        reservation.DecisionReason));
 });
 
 app.Run();

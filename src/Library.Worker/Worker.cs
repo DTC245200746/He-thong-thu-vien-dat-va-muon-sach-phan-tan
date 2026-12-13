@@ -97,6 +97,11 @@ public sealed class Worker(
             return;
         }
 
+        logger.LogInformation(
+            "Handling reservation {ReservationId} with correlation {CorrelationId}",
+            message.ReservationId,
+            message.CorrelationId);
+
         try
         {
             await ProcessReservationAsync(message, stoppingToken);
@@ -108,7 +113,11 @@ public sealed class Worker(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Failed to process reservation {ReservationId}; message will be retried", message.ReservationId);
+            logger.LogError(
+                exception,
+                "Failed to process reservation {ReservationId} with correlation {CorrelationId}; message will be retried",
+                message.ReservationId,
+                message.CorrelationId);
             try
             {
                 await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
@@ -134,14 +143,21 @@ public sealed class Worker(
 
         if (reservation is null)
         {
-            logger.LogWarning("Reservation {ReservationId} no longer exists; acknowledging message", message.ReservationId);
+            logger.LogWarning(
+                "Reservation {ReservationId} with correlation {CorrelationId} no longer exists; acknowledging message",
+                message.ReservationId,
+                message.CorrelationId);
             await transaction.CommitAsync(cancellationToken);
             return;
         }
 
         if (reservation.Status != ReservationStatus.Pending.ToString())
         {
-            logger.LogInformation("Reservation {ReservationId} is already {Status}; duplicate message ignored", reservation.Id, reservation.Status);
+            logger.LogInformation(
+                "Reservation {ReservationId} with correlation {CorrelationId} is already {Status}; duplicate message ignored",
+                reservation.Id,
+                message.CorrelationId,
+                reservation.Status);
             await transaction.CommitAsync(cancellationToken);
             return;
         }
@@ -176,8 +192,9 @@ public sealed class Worker(
         await transaction.CommitAsync(cancellationToken);
 
         logger.LogInformation(
-            "Reservation {ReservationId} processed with status {Status}",
+            "Reservation {ReservationId} processed with status {Status} and correlation {CorrelationId}",
             reservation.Id,
-            reservation.Status);
+            reservation.Status,
+            message.CorrelationId);
     }
 }
