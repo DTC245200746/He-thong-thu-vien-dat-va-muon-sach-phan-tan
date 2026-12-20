@@ -4,6 +4,22 @@ using Library.Infrastructure.Entities;
 using Library.Infrastructure.Messaging;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
+using RabbitMQ.Client;
+
+// Docker invokes the same application binary to probe the readiness endpoint.
+if (args.Contains("--health-probe"))
+{
+    try
+    {
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+        using var response = await client.GetAsync("http://127.0.0.1:8080/health/ready");
+        Environment.ExitCode = response.IsSuccessStatusCode ? 0 : 1;
+    }
+    catch (HttpRequestException) { Environment.ExitCode = 1; }
+    catch (TaskCanceledException) { Environment.ExitCode = 1; }
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("LibraryDb")
@@ -62,6 +78,36 @@ app.MapGet("/health", () => Results.Ok(new
     service = "Library.Api",
     timestampUtc = DateTimeOffset.UtcNow
 }));
+
+app.MapGet("/health/ready", async (
+    LibraryDbContext db, IOptions<RabbitMqOptions> options, CancellationToken cancellationToken) =>
+{
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    timeout.CancelAfter(TimeSpan.FromSeconds(3));
+    var database = false;
+    var rabbitmq = false;
+    try { database = await db.Database.CanConnectAsync(timeout.Token); }
+    catch (Exception) when (!cancellationToken.IsCancellationRequested) { }
+
+    try
+    {
+        var settings = options.Value;
+        var factory = new ConnectionFactory
+        {
+            HostName = settings.HostName,
+            Port = settings.Port,
+            UserName = settings.UserName,
+            Password = settings.Password,
+            ClientProvidedName = "library-api:readiness"
+        };
+        await using var connection = await factory.CreateConnectionAsync(timeout.Token);
+        rabbitmq = connection.IsOpen;
+    }
+    catch (Exception) when (!cancellationToken.IsCancellationRequested) { }
+
+    return Results.Json(new { status = database && rabbitmq ? "Healthy" : "Unhealthy", database, rabbitmq },
+        statusCode: database && rabbitmq ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
+});
 
 app.MapGet("/books", async (LibraryDbContext db, CancellationToken cancellationToken) =>
 {

@@ -1,10 +1,29 @@
 # Kiến trúc
 
-```text
-Client --HTTP--> Library.Api --HTTP--> Database
-                     |
-                     +-- publish --> RabbitMQ --> Library.Worker --HTTP--> Database
+```mermaid
+flowchart LR
+    Client[Trình duyệt hoặc client] -->|HTTP| API[Library.Api]
+    API -->|EF Core / SQL| DB[(PostgreSQL)]
+    API -->|AMQP publish| MQ[RabbitMQ]
+    MQ -->|AMQP consume| Worker[Library.Worker]
+    Worker -->|Transaction / SQL| DB
+    Worker -->|Ack sau commit| MQ
 ```
+
+## Triển khai bằng Docker Compose
+
+```mermaid
+flowchart TB
+    Browser[Trình duyệt] -->|localhost:5156| API
+    subgraph Network[Mạng mặc định của Compose]
+        API[api :8080] -->|db:5432| DB[(db)]
+        API -->|rabbitmq:5672| MQ[rabbitmq]
+        W[worker] -->|db:5432| DB
+        W -->|rabbitmq:5672| MQ
+    end
+```
+
+Compose chờ PostgreSQL và RabbitMQ khỏe trước khi chạy API. API kiểm tra hai dịch vụ qua `/health/ready`; Worker chờ API khỏe để schema đã được cập nhật. Dữ liệu PostgreSQL và RabbitMQ được lưu trong volume.
 
 `Library.Api` là ASP.NET Core Minimal API và phục vụ giao diện web tĩnh từ `wwwroot/`. Giao diện gọi API cùng origin để tra cứu sách, xem tồn kho, gửi yêu cầu đặt mượn và theo dõi trạng thái. API lưu yêu cầu `Pending`, sau đó publish message persistent vào RabbitMQ. `Library.Worker` tiêu thụ message và xử lý reservation trong transaction PostgreSQL. `Library.Contracts` chứa DTO/message contract, còn `Library.Infrastructure` chia sẻ persistence, migration và RabbitMQ publisher/topology giữa các tiến trình.
 

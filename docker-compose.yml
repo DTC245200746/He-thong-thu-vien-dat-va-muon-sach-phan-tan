@@ -47,6 +47,12 @@ services:
       RabbitMq__Password: ${RABBITMQ_PASSWORD:-library_dev}
     ports:
       - "5156:8080"
+    healthcheck:
+      test: ["CMD", "dotnet", "Library.Api.dll", "--health-probe"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 30s
     depends_on:
       db:
         condition: service_healthy
@@ -71,7 +77,7 @@ services:
       rabbitmq:
         condition: service_healthy
       api:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

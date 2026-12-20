@@ -12,8 +12,9 @@ Hệ thống tra cứu sách và xử lý yêu cầu đặt mượn bất đồn
 
 ## Yêu cầu
 
-- .NET SDK 10.0.
-- Docker Desktop đang chạy.
+- Docker Desktop đang chạy với Docker Compose. Chạy toàn bộ bằng Docker không cần cài .NET SDK.
+- .NET SDK 10.0 nếu chạy bằng Visual Studio hoặc `dotnet`.
+- PowerShell 7 (`pwsh`) nếu chạy script kiểm thử.
 
 ## Chạy toàn bộ hệ thống bằng Docker
 
@@ -23,6 +24,8 @@ Chạy từ thư mục gốc repository:
 docker compose up --build -d
 docker compose ps
 ```
+
+Chờ `db`, `rabbitmq` và `api` có trạng thái `healthy`. Worker khởi động sau khi API sẵn sàng. Compose tạo mạng riêng và dùng tên `db`, `rabbitmq` để các service kết nối. Dockerfile của API và Worker nằm trong từng thư mục project và dùng build nhiều giai đoạn.
 
 Compose khởi động PostgreSQL, RabbitMQ, API và Worker. API tự chạy migration và thêm dữ liệu sách/người dùng mẫu khi khởi động. Mở `http://localhost:5156/` để dùng giao diện thư viện, `http://localhost:5156/health` để kiểm tra API hoặc `http://localhost:5156/books` để xem dữ liệu JSON. RabbitMQ Management ở `http://localhost:15672`, tài khoản phát triển mặc định `library` / `library_dev`.
 
@@ -95,8 +98,9 @@ Invoke-RestMethod "$baseUrl/users/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1/reservati
 
 ## Endpoint
 
-- `GET /` — thông tin API.
+- `GET /` — giao diện thư viện.
 - `GET /health` — health check.
+- `GET /health/ready` — kiểm tra kết nối PostgreSQL và RabbitMQ, trả `503` khi chưa sẵn sàng.
 - `GET /books` — danh sách sách và số bản khả dụng.
 - `GET /books/{id}` — chi tiết sách.
 - `POST /reservations` — tạo yêu cầu `Pending` và gửi message vào RabbitMQ.
@@ -125,6 +129,26 @@ pwsh.exe -NoProfile -File .\scripts\verify-reservation-queries.ps1 -BaseUrl "htt
 ```
 
 Lệnh dùng PowerShell 7 (`pwsh`). Lệnh trên chạy với API trong Docker Compose. Nếu chạy API bằng Visual Studio, đổi `BaseUrl` thành `https://localhost:7257` (profile `https`) hoặc `http://localhost:5157` (profile `http`). Script tạo một yêu cầu mẫu, chờ Worker giữ sách, kiểm tra hai API tra cứu, chạy `Reserved → Borrowed → Returned`, xác nhận tồn kho chỉ tăng một lần, thử chuyển trạng thái sai/trả lặp và kiểm tra `404` cho reservation và user không tồn tại. Chạy khi PostgreSQL, RabbitMQ, API và Worker đang hoạt động; script tạo một bản ghi reservation kiểm thử trong database.
+
+## Kiểm thử tích hợp tuần 5
+
+```powershell
+pwsh -NoProfile -File ./scripts/verify-integration.ps1
+```
+
+Script build hai image, tạo một Compose project và volume riêng, chờ các service sẵn sàng, kiểm tra dữ liệu seed, đặt mượn, mượn/trả và từ chối khi hết sách. Container, mạng, volume và image của project thử được dọn khi kết thúc. Cần Docker Compose hỗ trợ `!reset` và `!override`.
+
+## Dữ liệu và demo
+
+Người dùng mẫu **Demo Reader** có ID `bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1`. Sách **Clean Code** có ID `aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1`. API tạo dữ liệu khi bảng sách và người dùng còn trống. Xem [hướng dẫn demo](docs/DEMO.md) và [sơ đồ kiến trúc](docs/ARCHITECTURE.md).
+
+## Khắc phục lỗi thường gặp
+
+- `failed to connect to the docker API` hoặc thiếu named pipe trên Windows: mở Docker Desktop, chờ Engine chạy rồi thử `docker info`.
+- `port is already allocated`: kiểm tra `docker compose ps` và các ứng dụng đang dùng cổng `5156`, `5432`, `5672`, `15672`. Dừng ứng dụng trùng cổng rồi chạy lại.
+- API chưa `healthy`: chạy `docker compose logs api db rabbitmq` để xem lỗi kết nối hoặc migration. Với cấu hình tùy chỉnh, kiểm tra thông tin đăng nhập trong `.env` và volume đã tồn tại.
+- Yêu cầu ở `Pending` quá lâu: xem `docker compose logs worker` và kiểm tra queue trong RabbitMQ Management.
+- Muốn giữ dữ liệu khi dừng, dùng `docker compose down`. Lệnh `docker compose down -v` xóa cả dữ liệu trong volume, chỉ dùng khi muốn đặt lại dữ liệu demo.
 
 ## Cấu hình
 
